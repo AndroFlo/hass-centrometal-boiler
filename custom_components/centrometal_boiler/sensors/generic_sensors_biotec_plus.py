@@ -24,7 +24,9 @@ BIOTEC_PLUS_SENSOR_TEMPERATURES = {
         UnitOfTemperature.CELSIUS,
         "mdi:thermometer",
         SensorDeviceClass.TEMPERATURE,
-        "Mixer Temperature",
+        # The return flow sensor (S7 in the BioTec-L manual), not a mixing valve
+        # reading. Only the name changes: the unique_id, hence the entity_id, stays.
+        "Return Temperature",
     ],
     "B_Tk1b": [
         UnitOfTemperature.CELSIUS,

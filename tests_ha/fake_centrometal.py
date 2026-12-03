@@ -35,6 +35,17 @@ def boiler(device_id, serial, device_type, product, params):
             "city": "Lyon",
             "parameters": [
                 {"group": "Heating circuits", "list": [{"naslov": "Circuit 1", "dbindex": 72}]},
+                {
+                    "group": "Temperatures",
+                    "list": [
+                        # Editable: the portal shows its edit button
+                        {"naslov": "Buffer Tank Setpoint", "dbindex": 67, "tip": "temperatura",
+                         "user": "rw", "showButton": True, "sufix": "°C"},
+                        # Read only for this account
+                        {"naslov": "Boiler Max", "dbindex": 80, "tip": "temperatura",
+                         "user": "r", "showButton": False, "sufix": "°C"},
+                    ],
+                },
             ]
             if device_type == "biopl"
             else [],
@@ -56,6 +67,13 @@ BIOTEC = boiler(
         "PMIN_72_0": "0",
         "PMAX_72_0": "1",
         "PDEF_72_0": "1",
+        "PVAL_67_0": "60",
+        "PMIN_67_0": "40",
+        "PMAX_67_0": "85",
+        "PDEF_67_0": "60",
+        "PVAL_80_0": "90",
+        "B_Tva1": "-55",
+        "_token": "tok-secret",
     },
 )
 PELTEC = boiler(777, "PEL999", "peltec", "PelTec", {"B_STATE": "ON"})
@@ -130,6 +148,7 @@ class FakeBroker:
     def __init__(self, delay: float = 0.0):
         self.delay = delay
         self.connections = []
+        self.subscriptions: dict[str, str] = {}  # destination -> subscription id
         self.server = None
 
     async def start(self) -> str:
@@ -147,10 +166,23 @@ class FakeBroker:
             async for message in websocket:
                 if message == "\n":
                     continue
-                if stomper.unpack_frame(message)["cmd"] == "CONNECT":
+                frame = stomper.unpack_frame(message)
+                if frame["cmd"] == "CONNECT":
                     await websocket.send("CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\x00")
+                elif frame["cmd"] == "SUBSCRIBE":
+                    self.subscriptions[frame["headers"]["destination"]] = frame["headers"]["id"]
         except Exception:
             pass  # connection dropped by drop_connections()
+
+    async def publish(self, device_type: str, serial: str, values: dict):
+        """Push values of one boiler, as the cloud relays them from its WiFi-Box."""
+        destination = f"/exchange/stomp/cm.inst.{device_type}.{serial}"
+        frame = (
+            f"MESSAGE\nsubscription:{self.subscriptions[destination]}\n"
+            f"destination:{destination}\n\n{json.dumps(values)}\x00"
+        )
+        for websocket in self.connections:
+            await websocket.send(frame)
 
     async def drop_connections(self):
         for websocket in self.connections:

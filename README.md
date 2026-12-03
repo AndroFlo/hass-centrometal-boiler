@@ -91,7 +91,38 @@ target:
   entity_id: button.biotec_plus_pellet_mode
 ```
 
+The settings the Centrometal portal lets your account change (rows of its *Temperatures*
+list with an edit button) are `number` entities, written with the portal's own command:
+
+```yaml
+action: number.set_value
+target:
+  entity_id: number.biotec_plus_<setting name>
+data:
+  value: 66
+```
+
+Home Assistant refuses a value outside the minimum and maximum the controller reports. A
+change is finished only when the boiler reports the new value (up to 15 s), a value the boiler
+already holds is not written again, and one setting accepts at most 6 changes in 10 minutes,
+so an automation stuck in a loop cannot wear out the controller's memory. The read-only
+sensor of each setting is kept, so existing dashboards keep working.
+
 The exact entity ids depend on the naming options described above.
+
+## Diagnostics
+
+*Settings → Devices & services → Centrometal Boiler System → ⋮ → Download diagnostics* gives
+every value the portal reports, without the e-mail, password, serial number or address. Attach
+it to an issue to get a new parameter named.
+
+A temperature of -55 °C is shown as unknown: the boiler reports it for a sensor it does not
+read.
+
+## Credits
+
+Editable settings, the -55 °C rule and the "Return Temperature" name of `B_Tpov1` follow
+[Internetrevizor/centrometal-cloud](https://github.com/Internetrevizor/centrometal-cloud).
 
 ## Development
 

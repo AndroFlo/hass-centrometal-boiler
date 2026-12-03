@@ -14,7 +14,7 @@
     "centrometal_web_boiler"
   ],
   "requirements": [
-    "py-centrometal-web-boiler-androflo==0.2.1"
+    "py-centrometal-web-boiler-androflo==0.3.0"
   ],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -13,6 +13,20 @@ GENERIC_SENSORS_COMMON = {
 }
 
 
+def is_editable_setting(row) -> bool:
+    """Whether the portal lets the account change this "Temperatures" row (number.py).
+
+    The portal shows its edit button on such a row; the value is written with PWR <dbindex>.
+    """
+    return (
+        isinstance(row, dict)
+        and row.get("dbindex") is not None
+        and row.get("tip") in {"temperatura", "temperatura_0.1"}
+        and row.get("user") == "rw"
+        and bool(row.get("showButton"))
+    )
+
+
 def get_generic_temperature_settings_sensors(device):
     """Returns generic sensors"""
     temperature_settings = dict()

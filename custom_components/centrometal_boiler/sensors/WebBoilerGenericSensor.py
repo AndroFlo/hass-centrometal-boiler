@@ -18,6 +18,10 @@ from .generic_sensors_biotec_plus import BIOTEC_PLUS_GENERIC_SENSORS
 
 _LOGGER = logging.getLogger(__name__)
 
+# The boiler reports -55 for a temperature sensor it does not read (its own screen
+# shows "-" there).
+UNREAD_TEMPERATURE = -55.0
+
 
 class WebBoilerGenericSensor(WebBoilerEntity, SensorEntity):
     """A boiler value shown as a sensor, described by a table entry.
@@ -86,6 +90,12 @@ class WebBoilerGenericSensor(WebBoilerEntity, SensorEntity):
             or self._attr_state_class
         ):
             return None
+        if self._attr_device_class == SensorDeviceClass.TEMPERATURE:
+            try:
+                if float(value) <= UNREAD_TEMPERATURE:
+                    return None
+            except (TypeError, ValueError):
+                return None
         return value
 
     @property
